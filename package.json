@@ -1,0 +1,16 @@
+{
+  "name": "spacetube2",
+  "version": "1.0.0",
+  "description": "SPACE TUBE — third-person magnetic-boot runner through a space station tube, inspired by Batty Bad",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080 --bind 0.0.0.0",
+    "test": "node tests/smoke.test.js"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1"
+  }
+}

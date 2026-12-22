@@ -1,0 +1,6 @@
+node_modules/
+dropbox/
+image-search/
+frames/
+*.log
+.DS_Store

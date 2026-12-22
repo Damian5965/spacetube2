@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SPACE TUBE — магнитные ботинки</title>
+<style>
+  :root{
+    --orange:#ff9a3c; --orange2:#ffb340; --teal:#2ee6c8; --red:#ff3b4e;
+    --bg:#05070c; --panel:rgba(8,12,20,.82); --line:rgba(255,154,60,.35);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
+    font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#dfe7f2;
+    -webkit-user-select:none;user-select:none}
+  #app{position:fixed;inset:0}
+  canvas{display:block;position:absolute;inset:0}
+
+  /* ---------- generic screens ---------- */
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 40%,rgba(10,16,28,.55),rgba(3,5,9,.92) 75%);
+    z-index:30;backdrop-filter:blur(3px);text-align:center;padding:24px}
+  .screen.hidden{display:none}
+  .title{font-size:clamp(38px,7vw,84px);font-weight:800;letter-spacing:.22em;color:#fff;
+    text-shadow:0 0 24px rgba(255,154,60,.55),0 0 60px rgba(255,154,60,.25);text-transform:uppercase}
+  .title .accent{color:var(--orange)}
+  .subtitle{margin-top:10px;font-size:clamp(12px,1.6vw,16px);letter-spacing:.5em;color:var(--teal);text-transform:uppercase}
+  .rule{width:min(420px,80%);height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin:26px 0}
+  .controls{display:grid;grid-template-columns:auto auto;gap:8px 26px;font-size:14px;color:#9fb2c8;margin-bottom:26px}
+  .controls b{color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
+    border-radius:6px;padding:2px 10px;font-weight:600;letter-spacing:.08em;min-width:74px;display:inline-block;text-align:center}
+  .controls span{text-align:left;align-self:center}
+  button.big{font:inherit;font-size:18px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;
+    color:#0a0d12;background:linear-gradient(180deg,var(--orange2),var(--orange));
+    border:none;border-radius:4px;padding:16px 54px;cursor:pointer;
+    box-shadow:0 0 28px rgba(255,154,60,.5),inset 0 0 0 1px rgba(255,255,255,.35);transition:.15s}
+  button.big:hover{transform:translateY(-2px);box-shadow:0 0 44px rgba(255,154,60,.8),inset 0 0 0 1px rgba(255,255,255,.5)}
+  button.big:active{transform:translateY(1px)}
+  .hint{margin-top:18px;font-size:12px;color:#5f7391;letter-spacing:.12em}
+  .big.red{background:linear-gradient(180deg,#ff6b5e,var(--red));box-shadow:0 0 28px rgba(255,59,78,.45)}
+  .stats{display:flex;gap:38px;margin-bottom:28px;font-size:14px;letter-spacing:.14em;color:#9fb2c8}
+  .stats b{display:block;font-size:30px;color:#fff;letter-spacing:.05em}
+
+  /* ---------- loading ---------- */
+  #loadBar{width:min(420px,80%);height:8px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:rgba(0,0,0,.5)}
+  #loadFill{height:100%;width:0%;background:linear-gradient(90deg,var(--orange),var(--teal));transition:width .2s}
+  #loadText{margin-top:12px;font-size:12px;letter-spacing:.3em;color:#7d92ad;text-transform:uppercase}
+
+  /* ---------- HUD ---------- */
+  #hud{position:absolute;inset:0;pointer-events:none;z-index:10;opacity:0;transition:opacity .4s}
+  #hud.on{opacity:1}
+  .hudPanel{position:absolute;background:var(--panel);border:1px solid rgba(255,255,255,.09);
+    border-radius:8px;padding:12px 16px;backdrop-filter:blur(4px)}
+  #hpPanel{top:18px;left:18px;width:240px}
+  #hpLabel{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.24em;color:#8ea3bd;margin-bottom:7px;text-transform:uppercase}
+  #hpLabel b{color:var(--orange2)}
+  #hpBar{height:12px;background:rgba(0,0,0,.55);border-radius:3px;overflow:hidden;position:relative}
+  #hpFill{position:absolute;inset:0;width:100%;transform-origin:left;
+    background:linear-gradient(90deg,#ff5f3c,var(--orange2));transition:transform .18s}
+  #hpFill.flash{background:#fff}
+  #scorePanel{top:18px;right:18px;text-align:right;min-width:210px}
+  #scorePanel .row{display:flex;justify-content:space-between;gap:22px;font-size:12px;letter-spacing:.18em;color:#8ea3bd;text-transform:uppercase}
+  #scorePanel .row b{color:#fff;font-size:17px;letter-spacing:.06em}
+  #scorePanel .row+ .row{margin-top:7px}
+  #empPanel{bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 18px}
+  #empRing{width:46px;height:46px;border-radius:50%;position:relative;background:
+    conic-gradient(var(--teal) var(--emp,100%),rgba(255,255,255,.12) 0);
+    -webkit-mask:radial-gradient(circle,transparent 55%,#000 57%);mask:radial-gradient(circle,transparent 55%,#000 57%)}
+  #empRing.ready{filter:drop-shadow(0 0 8px rgba(46,230,200,.8))}
+  #empText{font-size:11px;letter-spacing:.26em;color:#8ea3bd;text-transform:uppercase;line-height:1.7}
+  #empText b{display:block;color:var(--teal);font-size:13px}
+  #secTitle{position:absolute;top:16%;left:50%;transform:translate(-50%,-50%);text-align:center;opacity:0;transition:opacity .5s}
+  #secTitle.show{opacity:1}
+  #secTitle .n{font-size:12px;letter-spacing:.6em;color:var(--teal);text-transform:uppercase}
+  #secTitle .t{font-size:clamp(26px,4vw,44px);font-weight:800;letter-spacing:.3em;color:#fff;
+    text-shadow:0 0 22px rgba(255,154,60,.6);text-transform:uppercase;margin-top:6px}
+  #toast{position:absolute;bottom:96px;left:50%;transform:translateX(-50%);font-size:14px;letter-spacing:.3em;
+    color:var(--orange2);text-transform:uppercase;opacity:0;transition:opacity .3s;text-shadow:0 0 12px rgba(255,154,60,.7)}
+  #toast.show{opacity:1}
+  #dmgVignette{position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse at center,transparent 45%,rgba(255,30,40,.55) 100%);transition:opacity .35s}
+  #controlsHint{position:absolute;bottom:18px;left:18px;font-size:11px;letter-spacing:.14em;color:#66799a;line-height:1.9;text-transform:uppercase}
+  #controlsHint b{color:#a9bdd6}
+  /* crosshair */
+  #cross{position:absolute;top:50%;left:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;
+    background:rgba(46,230,200,.85);box-shadow:0 0 8px rgba(46,230,200,.9);pointer-events:none}
+
+  /* ---------- touch ---------- */
+  #touch{position:absolute;inset:0;z-index:20;display:none;pointer-events:none}
+  #touch.on{display:block}
+  #stick{position:absolute;left:26px;bottom:96px;width:130px;height:130px;border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.22);background:rgba(10,14,22,.35);pointer-events:auto}
+  #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;
+    background:rgba(255,154,60,.35);border:1.5px solid rgba(255,154,60,.8)}
+  .tbtn{position:absolute;pointer-events:auto;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);
+    background:rgba(10,14,22,.45);color:#fff;font-size:12px;letter-spacing:.1em;display:flex;align-items:center;justify-content:center}
+  #btnJump{right:30px;bottom:110px;width:92px;height:92px;border-color:rgba(46,230,200,.8);color:var(--teal)}
+  #btnEmp{right:140px;bottom:70px;width:70px;height:70px;border-color:rgba(255,154,60,.8);color:var(--orange2)}
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- ===================== HUD ===================== -->
+<div id="hud">
+  <div class="hudPanel" id="hpPanel">
+    <div id="hpLabel"><span>Скафандр</span><b id="hpNum">100</b></div>
+    <div id="hpBar"><div id="hpFill"></div></div>
+  </div>
+  <div class="hudPanel" id="scorePanel">
+    <div class="row"><span>Очки</span><b id="scoreNum">0</b></div>
+    <div class="row"><span>Сектор</span><b id="secNum">1 / 13</b></div>
+    <div class="row"><span>Враги</span><b id="killNum">0</b></div>
+  </div>
+  <div class="hudPanel" id="empPanel">
+    <div id="empRing"></div>
+    <div id="empText">ЭМИ-импульс<b id="empState">ГОТОВ</b>[F]</div>
+  </div>
+  <div id="secTitle"><div class="n" id="secNum2">СЕКТОР 01</div><div class="t" id="secName">ТАМБУР</div></div>
+  <div id="toast"></div>
+  <div id="controlsHint"><b>WASD</b> движение · <b>Мышь</b> камера · <b>Space</b> прыжок<br><b>Shift</b> спринт · <b>F / ЛКМ</b> ЭМИ-импульс</div>
+  <div id="cross"></div>
+  <div id="dmgVignette"></div>
+</div>
+
+<!-- ===================== LOADING ===================== -->
+<div class="screen" id="scrLoad">
+  <div class="title">SPACE<span class="accent">·</span>TUBE</div>
+  <div class="subtitle">Инициализация орбитального отсека</div>
+  <div class="rule"></div>
+  <div id="loadBar"><div id="loadFill"></div></div>
+  <div id="loadText">Загрузка ресурсов…</div>
+</div>
+
+<!-- ===================== MENU ===================== -->
+<div class="screen hidden" id="scrMenu">
+  <div class="title">SPACE<span class="accent">·</span>TUBE</div>
+  <div class="subtitle">Магнитные ботинки · Третье лицо</div>
+  <div class="rule"></div>
+  <div class="controls">
+    <b>W A S D</b><span>Бег по любой поверхности трубы</span>
+    <b>Мышь</b><span>Камера от третьего лица</span>
+    <b>Space</b><span>Прыжок — ботинки отрываются и притягиваются</span>
+    <b>Shift</b><span>Спринт</span>
+    <b>F / ЛКМ</b><span>ЭМИ-импульс — оглушает и уничтожает врагов</span>
+    <b>Пробел снизу</b><span>Прыгнуть на паука сверху — уничтожить</span>
+  </div>
+  <button class="big" id="btnStart">Вход в шлюз</button>
+  <div class="hint">Цель: пройти 13 отсеков станции и добраться до спасательного дока</div>
+</div>
+
+<!-- ===================== PAUSE ===================== -->
+<div class="screen hidden" id="scrPause">
+  <div class="title" style="font-size:clamp(28px,5vw,54px)">ПАУЗА</div>
+  <div class="rule"></div>
+  <button class="big" id="btnResume">Продолжить</button>
+  <div class="hint">Esc — пауза · клик по экрану — захват мыши</div>
+</div>
+
+<!-- ===================== GAME OVER ===================== -->
+<div class="screen hidden" id="scrOver">
+  <div class="title" style="text-shadow:0 0 24px rgba(255,59,78,.6)">СКАФАНДР<br>РАЗРУШЕН</div>
+  <div class="rule"></div>
+  <div class="stats">
+    <div>Очки<b id="overScore">0</b></div>
+    <div>Сектор<b id="overSec">1</b></div>
+    <div>Враги<b id="overKills">0</b></div>
+  </div>
+  <button class="big red" id="btnRetry">Повторить</button>
+</div>
+
+<!-- ===================== WIN ===================== -->
+<div class="screen hidden" id="scrWin">
+  <div class="title" style="text-shadow:0 0 24px rgba(46,230,200,.6)">ДОСТИГНУТ<br><span class="accent" style="color:var(--teal)">СПАСАТЕЛЬНЫЙ ДОК</span></div>
+  <div class="rule"></div>
+  <div class="stats">
+    <div>Очки<b id="winScore">0</b></div>
+    <div>Сектор<b id="winSec">13</b></div>
+    <div>Враги<b id="winKills">0</b></div>
+  </div>
+  <button class="big" id="btnAgain">Ещё забег</button>
+</div>
+
+<!-- ===================== TOUCH ===================== -->
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <div class="tbtn" id="btnJump">ПРЫЖОК</div>
+  <div class="tbtn" id="btnEmp">ЭМИ</div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
