@@ -5,15 +5,27 @@
 **магнитных ботинках**. Камера следует за героем и вместе с ним «вращается» вокруг
 оси трубы. Бег не автоматический: всё управление у игрока.
 
-## Как запустить
+## Запуск (ссылки)
+
+**Сразу в браузере, без установки** — StackBlitz (импортирует эту ветку и сам
+поднимает сервер):
+
+> **https://stackblitz.com/github/Damian5965/spacetube2/tree/arena/f1a59825-spacetube2?startScript=start**
+
+**GitHub Pages (постоянная ссылка)** — один раз включите в настройках репо:
+Settings → Pages → Source: **Deploy from a branch** → ветка
+`arena/f1a59825-spacetube2`, папка **/ (root)** → Save.
+Ссылка станет: `https://damian5965.github.io/spacetube2/`
+
+**Локально:**
 
 ```bash
-npm install        # только для инструментов оптимизации ассетов
-npm start          # статический сервер на http://localhost:8080
+npm install
+npm start          # node server.js → http://localhost:8080
+npm test           # smoke-тесты
 ```
 
-или любой другой статический сервер из корня репозитория
-(`python3 -m http.server 8080`, `npx serve` …).
+(альтернатива без Node: `npm run start:python`)
 
 ## Управление
 
@@ -74,9 +86,6 @@ npm start          # статический сервер на http://localhost:8
 
 ## Разработка
 
-```bash
-npm test           # smoke-тесты логики (математика трубы, игрок, мир, враги, интеграция)
-```
-
 Стек: three.js (vendor, без сборщика), ES-модули, постобработка
 (RenderPass + UnrealBloom + OutputPass), WebAudio-синтез звуков.
+Оптимизация GLB: `npx @gltf-transform/cli optimize in.glb out.glb --texture-size 1024 --texture-compress webp --compress quantize`.
